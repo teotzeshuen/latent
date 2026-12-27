@@ -84,6 +84,12 @@ struct LatentApp: App {
                     CatalogUpdateView(model: model, pending: pending)
                 } else {
                     DarkroomRootView(model: model)
+                        .sheet(isPresented: Binding(
+                            get: { model.showWelcome },
+                            set: { if !$0 { model.dismissWelcome() } }
+                        )) {
+                            WelcomeView(model: model)
+                        }
                         .onAppear {
                             LibraryKeys.install(model)
                             model.agent.serve(in: model.catalogStore.directory)
@@ -109,6 +115,7 @@ struct LatentApp: App {
             CommandMenu("Photo") { PhotoCommands(model: model) }
             CommandMenu("Darkroom") { DarkroomCommands(model: model) }
             CommandMenu("Stock") { StockCommands(model: model) }
+            CommandGroup(replacing: .help) { HelpCommands(model: model) }
         }
 
         Window("Stocks", id: StockWindowView.windowID) {
@@ -421,6 +428,28 @@ struct StockCommands: View {
             }
         }
         .disabled(model.isLocked)
+    }
+}
+
+/// Links shared between the first-launch popup and the Help menu.
+enum HelpLinks {
+    static let guide = URL(string: "https://teotzeshuen.github.io/latent/guide/")!
+    static let help = URL(string: "https://teotzeshuen.github.io/latent/help/")!
+    static let shortcuts = URL(string: "https://teotzeshuen.github.io/latent/help/#shortcuts")!
+    static let reportProblem = URL(string: "https://github.com/TeoTzeShuen/latent/issues")!
+}
+
+// Kept enabled while an agent works and during a catalog update: these only open a web page, and that is when people need help.
+struct HelpCommands: View {
+    let model: DarkroomViewModel
+
+    var body: some View {
+        Button("Latent Guide") { model.openURL(HelpLinks.guide) }
+        Button("Latent Help") { model.openURL(HelpLinks.help) }
+            .keyboardShortcut("?", modifiers: .command)
+        Button("Keyboard Shortcuts") { model.openURL(HelpLinks.shortcuts) }
+        Divider()
+        Button("Report a Problem…") { model.openURL(HelpLinks.reportProblem) }
     }
 }
 

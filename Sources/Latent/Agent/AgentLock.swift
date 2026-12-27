@@ -15,9 +15,10 @@ enum AgentLock {
     enum Window { case main, fullScreenToolbar, other, none }
     enum Place { case windowButton, titleBar, content }
 
-    /// Quitting, hiding (also the others), minimising, full screen and going through the windows.
+    /// Quitting, hiding (also the others), minimising, full screen, going through the windows and Help.
     private static let allowedKeys: [(key: String, modifiers: NSEvent.ModifierFlags)] = [
         ("q", .command), ("h", .command), ("h", [.command, .option]), ("m", .command), ("f", [.command, .control]), ("`", .command),
+        ("?", .command), ("?", [.command, .shift]),
     ]
 
     /// Whether nothing may see this event during a session.

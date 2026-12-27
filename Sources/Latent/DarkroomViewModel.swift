@@ -856,6 +856,11 @@ final class DarkroomViewModel {
     @ObservationIgnored var endings = ExportEndings()
     /// Replaced in tests, which mustn't quit.
     @ObservationIgnored var takeQuitStep: @MainActor (QuitStep) -> Void = DarkroomViewModel.take
+    /// Replaced in tests, which mustn't open a browser.
+    @ObservationIgnored var openURL: @MainActor (URL) -> Void = { _ = NSWorkspace.shared.open($0) }
+    static let hasShownWelcomeKey = "hasShownWelcome"
+    var showWelcome: Bool = false
+    @ObservationIgnored private let defaults: UserDefaults
 
     // Batch export (BatchExport.swift)
     /// The running batch, or the last one with its results until it is set to nil. A running one stays: cancel it first.
@@ -1087,6 +1092,7 @@ final class DarkroomViewModel {
     }
 
     init(exportTabDefaults: UserDefaults = .standard) {
+        defaults = exportTabDefaults
         exportTab = ExportTabModel(defaults: exportTabDefaults)
         agent = AgentAccess(defaults: exportTabDefaults)
         stockSettings = StockSettings(defaults: exportTabDefaults)
@@ -1164,6 +1170,10 @@ final class DarkroomViewModel {
             unsavedReason = result.warning
         } else {
             catalogWarning = result.warning
+        }
+        if !result.isReadOnly, pendingCatalogUpdate == nil, defaults.object(forKey: Self.hasShownWelcomeKey) as? Bool != true {
+            defaults.set(true, forKey: Self.hasShownWelcomeKey)
+            showWelcome = frames.isEmpty
         }
         if refreshedAny {
             scheduleCatalogSave()
@@ -1790,6 +1800,15 @@ final class DarkroomViewModel {
         }
         // Only the Darkroom shows `statusNotice`.
         if total > 0, library.tab != .darkroom, let notice = statusNotice { library.show(notice) }
+    }
+
+    func dismissWelcome() {
+        showWelcome = false
+    }
+
+    func openGuideFromWelcome() {
+        openURL(HelpLinks.guide)
+        showWelcome = false
     }
 
     func openAddonsFolder() {

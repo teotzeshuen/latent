@@ -17,17 +17,9 @@ struct CatalogUpdateView: View {
 
     static let secondParagraph = "Afterwards, older versions of Latent can open the catalog but can't save changes to it. A copy of the current catalog is kept in the catalog folder."
 
-    private static var appIcon: NSImage? {
-        if let url = Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources"),
-           let image = NSImage(contentsOf: url) {
-            return image
-        }
-        return NSApp?.applicationIconImage
-    }
-
     var body: some View {
         VStack(spacing: 18) {
-            if let icon = Self.appIcon {
+            if let icon = DarkroomTheme.appIcon {
                 Image(nsImage: icon)
                     .resizable()
                     .scaledToFit()

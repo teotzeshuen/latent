@@ -60,6 +60,7 @@ extension WorkSafetyTests {
         }
         let allowed: [(String, NSEvent.ModifierFlags)] = [
             ("q", .command), ("h", .command), ("h", [.command, .option]), ("m", .command), ("f", [.command, .control]), ("`", .command),
+            ("?", .command), ("?", [.command, .shift]),
         ]
         for (key, modifiers) in allowed {
             #expect(!swallows(key, modifiers), "\(key)")
@@ -67,7 +68,7 @@ extension WorkSafetyTests {
             #expect(!swallows(key, modifiers.union(.capsLock)), "\(key)")
         }
         let all: [NSEvent.ModifierFlags] = [[], .shift, .command, [.command, .shift], [.command, .option], [.command, .control], .control, .option]
-        let keys = "abcdefghijklmnopqrstuvwxyz0123456789,./\\`[]".map(String.init) + [" ", "\r", "\u{1b}", "\u{7f}", "\t", "\u{F700}"]
+        let keys = "abcdefghijklmnopqrstuvwxyz0123456789,./\\`[]?".map(String.init) + [" ", "\r", "\u{1b}", "\u{7f}", "\t", "\u{F700}"]
         for key in keys {
             for modifiers in all where !allowed.contains(where: { $0.0 == key && $0.1 == modifiers }) {
                 #expect(swallows(key, modifiers), "\(key) \(modifiers.rawValue)")
@@ -176,6 +177,9 @@ extension WorkSafetyTests {
         #expect(model.undoCommand.run == nil)
         #expect(model.redoCommand.run == nil)
         #expect(model.exportCommand.run == nil)
+        let helpItems = items(NSHostingMenu(rootView: HelpCommands(model: model)))
+        #expect(helpItems.count == 4)
+        for item in helpItems { #expect(item.isEnabled, "Help: \(item.title)") }
     }
 
     @Test func droppedAndOpenedFilesWait() async throws {
