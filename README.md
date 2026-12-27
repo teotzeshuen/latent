@@ -52,9 +52,22 @@ Latent ships with **1 built-in film stock**, `liminal_640t`: an invented tungste
 | **3D Print / Scanner LUT** | `.cube` | Standard Adobe/DaVinci 3D LUT (`2³–65³`) applied on top of Latent's physical scanner readout on GPU |
 | **Darkroom Recipe** | `.latentrecipe` | Shareable preset saving the stock, readout, and film settings (exposure, scene light, filters, halation, DIR, reciprocity, push/pull, scanner, grain, seed, …), but not the RAW white balance, highlight mode, or crop |
 
+### Downloading Packs
+
+Six packs are on the [Releases](https://github.com/TeoTzeShuen/latent/releases) page, next to the app, each as its own zip. Start with the Kodak Starter Pack.
+
+| Download | Contents |
+| :--- | :--- |
+| `KodakStarterPack.zip` | 4 films (Vision3 500T, Portra 400, Ektachrome E100, Tri-X 400) and 2 print papers (Vision 2383, Endura Premier) |
+| `ColorNegativePack.zip` | 20 color negative films |
+| `CinemaPack.zip` | 15 cinema films |
+| `MonochromePack.zip` | 11 black and white films |
+| `PrintPapersPack.zip` | 18 print papers |
+| `RemjetRemovedPack.zip` | 5 invented cinema films without remjet |
+
 ### Installing Packs
 
-- **Drag & drop** an entire pack folder (such as [Packs/KodakStarterPack](Packs/KodakStarterPack)) or individual `.latentstock` / `.latentpaper` / `.cube` / `.latentrecipe` files directly onto the **Latent** window, or
+- Unzip a pack and **drag & drop** its whole folder (such as `KodakStarterPack`) or individual `.latentstock` / `.latentpaper` / `.cube` / `.latentrecipe` files directly onto the **Latent** window, or
 - Use **Stock → Import Add-on (Stock / Paper / LUT / Recipe)…** (`⇧⌘I`), or
 - Drop files directly into `~/Library/Application Support/Latent/Addons/` (`Stocks/`, `Papers/`, `LUTs/`, `Recipes/`) and choose **Reload Add-ons** from the **Stock** menu or the toolbar's **…** menu.
 - Right-click any stock in the film strip below the photo and choose **Export as `.latentstock` Template…** to create your own custom stock.
@@ -65,9 +78,9 @@ Importing a stock, paper or recipe again replaces the installed one with the sam
 
 A red **RJ** badge with a slash, in the film strip and in this window, marks films whose remjet was removed, such as Liminal 640T: bright lights get a red-orange glow.
 
-### Generating Additional MIT Packs
+### Generating the Packs Yourself
 
-[scripts/generate_packs.py](scripts/generate_packs.py) converts MIT-licensed digitized datasheets from [`JanLohse/spectral_film_lut`](https://github.com/JanLohse/spectral_film_lut) into drop-in packs (69 profiles across `ColorNegativePack`, `CinemaPack`, `MonochromePack`, `PrintPapersPack`, and `RemjetRemovedPack`; requires Python 3 + NumPy). It checks every profile against the app's main limits before writing. For 24 of the 35 color negatives upstream has no separate dye curves, so their dyes are estimated from the published neutral and D-min curves, as upstream does; each of those profiles says so in its description. `RemjetRemovedPack` has five invented films: cinema films from `CinemaPack` without their remjet, like Liminal 640T. Their halation, speed and contrast are Latent's estimates. How each film looks is described in [scripts/stock_descriptions.json](scripts/stock_descriptions.json), written from measured renders. Each pack includes the upstream licence text:
+All packs except the Kodak Starter Pack are made by a script, which you can also run yourself. [scripts/generate_packs.py](scripts/generate_packs.py) converts MIT-licensed digitized datasheets from [`JanLohse/spectral_film_lut`](https://github.com/JanLohse/spectral_film_lut) into drop-in packs (69 profiles across `ColorNegativePack`, `CinemaPack`, `MonochromePack`, `PrintPapersPack`, and `RemjetRemovedPack`; requires Python 3 + NumPy). It checks every profile against the app's main limits before writing. For 24 of the 35 color negatives upstream has no separate dye curves, so their dyes are estimated from the published neutral and D-min curves, as upstream does; each of those profiles says so in its description. `RemjetRemovedPack` has five invented films: cinema films from `CinemaPack` without their remjet, like Liminal 640T. Their halation, speed and contrast are Latent's estimates. How each film looks is described in [scripts/stock_descriptions.json](scripts/stock_descriptions.json), written from measured renders. Each pack includes the upstream licence text:
 
 ```bash
 # Generate all 5 MIT packs into Packs/Generated/
@@ -88,6 +101,14 @@ Latent needs macOS 26 or later on Apple Silicon (M1 or later), and nothing else.
 3. Go to **System Settings > Privacy & Security**, scroll down to the message about Latent and click **Open Anyway**.
 
 You can also build it yourself, as described below.
+
+### Checking a Download
+
+From 1.1.0 on, GitHub builds the release zips from the tagged source code ([release.yml](.github/workflows/release.yml)) and signs a record of which commit each one came from. To check a zip with the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify Latent-1.1.0.zip -R TeoTzeShuen/latent
+```
 
 ## Building from Source
 

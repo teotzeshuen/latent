@@ -1,0 +1,96 @@
+name: Release
+
+# Pushing a tag like v1.1.0 builds the app and the packs, attests that they were built here from that commit,
+# and puts them in a draft release, which is then published by hand. Its text is docs/releases/<tag>.md.
+# Started by hand from the Actions tab, it only builds: a trial run, with the zips attached to the run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    # macOS 27 with Xcode 27. The app still runs on macOS 26: bundle-app.sh checks that.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag, the version and the release notes match
+        if: github.ref_type == 'tag'
+        run: |
+          grep -Fx "VERSION=\"${GITHUB_REF_NAME#v}\"" scripts/bundle-app.sh
+          test -f "docs/releases/$GITHUB_REF_NAME.md"
+
+      # The film data behind the generated packs. Pinned, so that it changes only on purpose.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: JanLohse/spectral_film_lut
+          ref: dd6b3ff2131c3c52ffabcc72196d71d73e717a2c
+          path: .build/spectral_film_lut
+          persist-credentials: false
+
+      - name: Generate the packs
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --only-binary :all: numpy==2.5.5
+          "$RUNNER_TEMP/venv/bin/python" scripts/generate_packs.py --source .build/spectral_film_lut --out Packs/Generated
+
+      - name: Build the app
+        run: |
+          swift --version
+          brew install libraw pkgconf
+          ./scripts/bundle-app.sh --zip
+
+      - name: Zip the packs
+        run: |
+          for pack in Packs/KodakStarterPack Packs/Generated/*/; do
+            ditto -c -k --norsrc --noextattr --keepParent "${pack%/}" "dist/$(basename "$pack").zip"
+          done
+          ls -l dist/*.zip
+          test "$(ls dist/*.zip | wc -l)" -eq 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist/*.zip
+          if-no-files-found: error
+
+  # Apart from the build, so that nothing the build downloads and runs can sign or publish.
+  draft:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*.zip
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip --draft --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
